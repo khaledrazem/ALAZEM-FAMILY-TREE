@@ -7,13 +7,24 @@ class SupaBaseAdminAPI {
 
   setupClient() {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_KEY;
+    // Use service role key for admin operations (server-side only)
+    // For better security, consider using environment variable without NEXT_PUBLIC_ prefix
+    // so it's not exposed to the client bundle
+    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
     
     if (!supabaseUrl || !supabaseKey) {
       throw new Error('Missing Supabase environment variables. Please check your .env configuration.');
     }
     
-    this.supabase = createClient(supabaseUrl, supabaseKey);
+    // Create client with security settings for server-side admin operations
+    // These settings prevent session persistence and auto-refresh which are not needed for admin operations
+    this.supabase = createClient(supabaseUrl, supabaseKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    });
   }
 
   async getAllUsersBrief() {

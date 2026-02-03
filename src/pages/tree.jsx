@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import f3 from '../custome-modules/family-chart/dist/family-chart.js';
 import { useRouter } from 'next/router'
 import SupaBaseUserAPI from '@/api/supabase-user.js';
+import UserSearch from '@/component/user-search';
 import styles from '../styles/tree.module.css';
 
 export default function FamilyTree() {
@@ -9,8 +10,44 @@ export default function FamilyTree() {
   const chartRef = useRef();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [searchUsers, setSearchUsers] = useState([]);
 
   const supabaseApi = new SupaBaseUserAPI();
+
+  // Fetch users for search
+  useEffect(() => {
+    const fetchSearchUsers = async () => {
+      try {
+        const users = await supabaseApi.getAllUsersBrief();
+        setSearchUsers(users || []);
+      } catch (error) {
+        console.error("Error fetching users for search:", error);
+        setSearchUsers([]);
+      }
+    };
+    fetchSearchUsers();
+  }, []);
+
+  // Handle user selection from search
+  const handleUserSelect = (userId) => {
+    if (!chartRef.current || !userId) return;
+    
+    try {
+      // Update the main ID to focus on the selected user
+      chartRef.current.updateMainId(userId);
+      
+      // Update the tree to reflect the new focus
+      chartRef.current.updateTree({
+        initial: false,
+        tree_position: 'main_to_middle',
+        onComplete: () => {
+          console.log("Tree updated to focus on user:", userId);
+        }
+      });
+    } catch (error) {
+      console.error("Error updating tree focus:", error);
+    }
+  };
 
   useEffect(() => {
     // Cleanup function to destroy previous chart instance
@@ -165,12 +202,19 @@ const initializeChart = async () => {
   }, [router]); // Re-run effect if router changes
 
   return (
-    <div className="f3 f3-cont" id="FamilyChart" ref={containerRef}>
-      {loading && (
-        <div className={styles.loading}>
-          {/* The loading spinner is created by CSS ::after pseudo-element */}
-        </div>
-      )}
-    </div>
+    <>
+      <UserSearch 
+        users={searchUsers} 
+        onUserSelect={handleUserSelect}
+        isLoading={loading}
+      />
+      <div className="f3 f3-cont" id="FamilyChart" ref={containerRef}>
+        {loading && (
+          <div className={styles.loading}>
+            {/* The loading spinner is created by CSS ::after pseudo-element */}
+          </div>
+        )}
+      </div>
+    </>
   );
 }
