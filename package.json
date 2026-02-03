@@ -18,7 +18,7 @@
     "d3-hierarchy": "^3.1.2",
     "dotenv": "^16.4.7",
     "family-chart": "^0.2.1",
-    "next": "15.1.6",
+    "next": "15.1.11",
     "npm-watch": "^0.13.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
